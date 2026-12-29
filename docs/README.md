@@ -1,17 +1,17 @@
-# Modified Julian Date Clock — documentation index
+# Modified Julian Date Clock documentation
 
-This repository contains source for exactly one `clock` provider, stable ID `modified-julian`. The Common original is retained.
+Start with the [illustrated manual](GUIDE.pdf) and its [source text](GUIDE.json).
 
-- [Overview](../README.md) — identity, model, current status and source links.
-- [User manual](GUIDE.json) — reading, rules, examples and scope.
-- [Model](MODEL.md) — maintained interpretation and fidelity boundaries.
-- [Architecture](ARCHITECTURE.md) — local source, helpers and native ABI.
-- [Validation](VALIDATION.md) — completed copy checks and remaining qualification.
-- [Roadmap](ROADMAP.md) — copy baseline and later packaging/release work.
-- [Source copy record](../SOURCE.md) — original revision, local build and copying method.
-- [Source manifest](../SOURCE-MANIFEST.json) — file provenance and hashes.
-- [Recorded results](../VALIDATION-RESULTS.json) — exact checks and tested host.
+| Question | Reference |
+| --- | --- |
+| How does the clock calculate a reading? | [Model and limits](MODEL.md) |
+| How does the application load it? | [Architecture](ARCHITECTURE.md) |
+| What did the rewrite address? | [Forensic review](FORENSIC-AUDIT.md) and [measured comparison](COMPARISON.md) |
+| How can I verify it? | [Test procedure](VALIDATION.md) and [recorded results](../VALIDATION-RESULTS.json) |
+| What gets installed? | [Packages](PACKAGING.md) |
+| Which sources were used? | [Provenance](../SOURCE.md) and [manifest](../SOURCE-MANIFEST.json) |
+| What remains open? | [Roadmap](ROADMAP.md) and [engineering philosophy](PHILOSOPHY.md) |
 
-## Independent forensic audit
+## Related project references
 
-See [audit findings](FORENSIC-AUDIT.md) for corrections, numerical-model limits and unresolved authority disagreements. A successful build is not a historical-accuracy certificate.
+[Provider ABI](https://github.com/Infiltrator-Projects/Libraries/blob/d86d4861c71677421f9e2ce2eb9899d02f3164ed/docs/TEMPORAL_PROVIDERS.md) · [Build catalogue](https://github.com/Infiltrator-Projects/Libraries/blob/d86d4861c71677421f9e2ce2eb9899d02f3164ed/resources/temporal/Makefile) · [Calendar models](https://github.com/Infiltrator-Projects/Calendar/blob/main/docs/MODELS.md) · [Historical fidelity](https://github.com/Infiltrator-Projects/Libraries/blob/d86d4861c71677421f9e2ce2eb9899d02f3164ed/docs/TEMPORAL_HISTORICAL_FIDELITY.md)

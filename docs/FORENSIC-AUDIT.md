@@ -1,21 +1,21 @@
-# Modified Julian Date Clock: forensic audit, 27 October 2026
+# Review of Modified Julian Date Clock 1.0.12
 
-The provider was built and exercised independently on Linux x86-64 with GCC 13, GLib 2.80 and ICU 74.2 where applicable. Compilation, ABI integrity, model conformance and historical authority are separate findings.
+The [original README](https://github.com/Infiltrator-Projects/Clock-Modified-Julian/blob/c33a22f588e220beb3272388bce2afe777aad309/README.md), [C source](https://github.com/Infiltrator-Projects/Clock-Modified-Julian/blob/c33a22f588e220beb3272388bce2afe777aad309/src/provider.c), [prior audit](https://github.com/Infiltrator-Projects/Clock-Modified-Julian/blob/c33a22f588e220beb3272388bce2afe777aad309/FORENSIC-AUDIT.json) and published portable package establish the baseline. The release keeps the interface, the installed file names and the original regression data.
 
-`make check` runs 84 baseline regression cases plus 81 independently sourced model fixtures. Calendar providers also check the failure-output contract. The broader audit used the counts and limits in [FORENSIC-AUDIT.json](../FORENSIC-AUDIT.json).
+## Behaviour
 
-## Corrections
+There was no disagreement between 1.0.12 and the independent day-number calculation in these samples. The C provider already handled negative fractional values, including the minus sign on a value between −1 and 0. That earlier correction is retained.
 
-- Negative fractional dates now format the signed scaled value correctly.
+The previous formatter split the day, scaled the phase, called `snprintf` into a temporary buffer and copied it to the caller. The new width check precedes a direct write. Both the formatter and the timer derive their answers from the same exact integer step. No conversion to floating point or decimal rounding is needed. The module no longer imports libc. The timer improvement is small compared with the formatting improvement.
 
-## Accuracy boundaries and unresolved findings
+## Verification gap
 
-- Finite sampled checks establish only the stated model/ranges. They do not certify every historical region, all translations, every host ICU/CLDR release, or another operating system/architecture.
+Running `make audit-authorities` on 1.0.12 reported **0 native fixture checks passed** and exited successfully. Its ordinary `make check` ran 165 fixtures. The new audit runs those fixtures, the contract checks and an independent non-empty model sweep. No live external ephemeris or service is involved.
 
-## Provenance and reproducibility
+The reference uses signed 128-bit arithmetic. It moves the origin to MJD zero before multiplication and floors the complete rational expression. It computes the next boundary from that expression and formats the result with the host library. The model sweep checks each of the 200,000 five-decimal steps from MJD −1 inclusive to +1 exclusive, one microsecond before, exactly at and one microsecond after each boundary. Both display precisions and both layouts are tested.
 
-The original Common 1.19.78 source remains unchanged. Source-manifest hashes describe the initial extraction; subsequent corrections are recorded by Git and this audit. Original copy-comparison results are historical evidence of the extraction, not a claim that corrected code remains behavior-identical to Common.
+## Delivery
 
-12 baseline observations changed following documented corrections. Independent model/contract fixtures cover those bug classes.
+The old source record described an earlier copy of Common. Current provenance is recorded in [SOURCE.md](../SOURCE.md). The package contains only the clock and the illustrated guide. Both build profiles have zero external ELF imports and no declared runtime package requirements. The previous Common pin remains intact.
 
-Relevant authorities: [calendrical](https://reingold.co/calendars.shtml), [convertdate](https://convertdate.readthedocs.io/), [ICU](https://unicode-org.github.io/icu/userguide/datetime/calendar/), [NOAA](https://gml.noaa.gov/grad/solcalc/solareqns.PDF), [USNO](https://aa.usno.navy.mil/faq/GAST), [NAOJ](https://eco.mtk.nao.ac.jp/koyomi/wiki/C7F6CCC02FCCEBCCC0A4C8C6FCCAEB.html), [BWC](https://bahai-library.com/pdf/uhj/uhj_bahai_dates_172-221.pdf), [HKO](https://www.hko.gov.hk/en/gts/time/conversion.htm), [KASI](https://astro.kasi.re.kr/life/pageView/5?search_year=2017&search_month=02&search_dp=1&search_check=G), [HijriDate](https://hijridate.readthedocs.io/en/stable/background.html), [Persian](https://github.com/unicode-org/icu/blob/main/icu4c/source/i18n/persncal.cpp).
+[Measurements](COMPARISON.md) · [Recorded checks](../FORENSIC-AUDIT.json) · [Reproduction](VALIDATION.md)

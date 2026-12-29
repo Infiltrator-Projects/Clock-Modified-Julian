@@ -1,42 +1,23 @@
-# Modified Julian Date Clock — computational and historical model
+# Modified Julian Date
 
-| Field | Value |
-| --- | --- |
-| Stable provider ID | `modified-julian` |
-| Resource kind | `clock` |
-| Canonical compiled name | `Modified Julian Date Clock.so` |
-| Intended installation | `/System/Resources/Clocks/Modified Julian Date Clock.so` |
+Modified Julian Date is Julian Date minus 2,400,000.5. The day begins at midnight. The origin is 17 November 1858 at 00:00. See the [US Naval Observatory glossary](https://aa.usno.navy.mil/faq/asa_glossary). This provider uses a POSIX time scale, with 86,400 seconds per day. It models neither leap seconds nor differences between UTC, UT1 and terrestrial time.
 
-## Maintained model
+## Exact decimal steps
 
-Modified Julian Date computed from native timestamp precision.
+The Unix epoch is MJD 40,587. Let `u` be any signed 64-bit Unix microsecond timestamp and `S` the number of display steps per day. The signed number of completed steps is
 
-## Historical scope / fidelity limitation
+```text
+step = 86,400,000,000 / S
+reading = 40,587 × S + floor(u / step)
+```
 
-**Implemented interpretation:** Modified Julian Date.
+| Seconds enabled | S | Step in microseconds | Delay in milliseconds |
+| --- | ---: | ---: | ---: |
+| No | 1,000 | 86,400,000 | 1 to 86,400 |
+| Yes | 100,000 | 864,000 | 1 to 864 |
 
-**Fidelity boundary:** Its epoch/day-number origin differs from ordinary Julian Date.
+The two divisions for the step sizes are exact. Taking the floor first keeps the epoch shift small enough for both signed limits. C++ division truncates towards zero, so a negative remainder requires one further decrement. For example, one microsecond before MJD zero the five-place reading is `MJD -0.00001`. Half a day earlier than the origin reads `MJD -0.500` with seconds hidden. The sign belongs to the entire scaled value.
 
-This is an account of the implemented model, not a claim that a particular mathematical projection was observed or officially used in every historical period. Where the source model uses approximations, retrospective continuation or external ICU/CLDR authorities, that distinction must remain explicit.
+For a non-negative remainder `r = u mod step`, the delay is `ceil((step − r) / 1,000)` milliseconds. At a boundary the full next step remains. This delay is a duration and can be returned even at the final representable timestamp. A caller that adds it to a timestamp must check the result for overflow.
 
-## Observable behaviour
-
-The clock owns both its notation and next-visible-tick scheduling. It does not require user-supplied geographic coordinates for its stated model. Elapsed-duration calculations in Common do not provide a fallback absolute clock-face implementation.
-
-## Unsupported inputs and reproducibility
-
-Missing providers are unavailable; consumers must not substitute a different provider with a similar name. Malformed or out-of-range inputs must return an explicit failure without modifying outputs. Module metadata must convey its true ID and kind, independent of filename ordering.
-
-## Provenance
-
-The model and boundary above are documented from the current resource build map, Calendar model matrix and Common historical-fidelity audit. Independent qualification and unresolved limitations are now recorded in [the forensic audit](FORENSIC-AUDIT.md).
-
-- [Libraries/Common temporal sources](https://github.com/Infiltrator-Projects/Libraries/tree/main/resources/temporal)
-- [Current canonical build catalogue](https://github.com/Infiltrator-Projects/Libraries/blob/main/resources/temporal/Makefile)
-- [Calendar chronology and clock models](https://github.com/Infiltrator-Projects/Calendar/blob/main/docs/MODELS.md)
-- [Historical fidelity audit](https://github.com/Infiltrator-Projects/Libraries/blob/main/docs/TEMPORAL_HISTORICAL_FIDELITY.md)
-- [Temporal discovery and executable provider ABI](https://github.com/Infiltrator-Projects/Libraries/blob/main/docs/TEMPORAL_PROVIDERS.md)
-
-## Source provenance
-
-The original Common 1.19.78 extraction is historical evidence. Current builds use the authoritative pinned Common submodule. See [source record](../SOURCE.md) and [recorded results](../VALIDATION-RESULTS.json). The operational model, worked examples and limitations are maintained in [GUIDE.json](GUIDE.json).
+Local offsets, languages and coordinates have no bearing on a day number. The provider uses a decimal point and fixed fractional width in both layouts. Vertical mode replaces only the space following `MJD` with a line break.

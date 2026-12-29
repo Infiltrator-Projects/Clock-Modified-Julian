@@ -1,35 +1,161 @@
 {
-  "source_revision": "8d60662114e3052380f6f88ad3cacd9732ae7131",
-  "source_version": "1.19.78",
-  "date": "2026-10-27",
-  "platform": "Linux-6.18.55-x86_64-with-glibc2.39",
-  "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0",
-  "independent_source_build": true,
-  "strict_c11_warnings_as_errors": true,
-  "common_checkout_or_archive_required_by_build": false,
-  "comparison": {
-    "repository": "Clock-Modified-Julian",
-    "compared_observations": 608,
-    "retained_fixtures": 84,
-    "exports": [
-      "infiltratr_temporal_clock_provider_v1",
-      "infiltratr_temporal_resource_metadata_v1"
-    ],
-    "abi_identical": true,
-    "behaviour_identical": true
+  "repository": "Clock-Modified-Julian",
+  "id": "modified-julian",
+  "name": "Modified Julian Date Clock",
+  "kind": "clock",
+  "version": "1.0.13",
+  "base_commit": "c33a22f588e220beb3272388bce2afe777aad309",
+  "common": "d86d4861c71677421f9e2ce2eb9899d02f3164ed",
+  "host": "Debian 13 x86-64, GCC 14.2, virtualised Xeon Platinum 8573C",
+  "baseline_release_deb_sha256": "5658929567c40ccbe922a274ebb734253a79615879067b23fba6dd175bbefaf0",
+  "reference_fixtures": 84,
+  "accuracy_fixtures": 81,
+  "fixture_failures": 0,
+  "model_checks": {
+    "format_cases": 2746392,
+    "format_failures": 0,
+    "tick_cases": 1373196,
+    "tick_failures": 0,
+    "additional_timer_scans": {}
   },
-  "original_module_suites_against_copied_binaries": [
-    {
-      "suite": "test-calendars",
-      "exit": 0,
-      "passed_tests": 6
-    },
-    {
-      "suite": "test-clocks",
-      "exit": 0,
-      "passed_tests": 16
-    }
+  "short_buffers_preserved": 528,
+  "thread_count": 8,
+  "concurrent_calls": 160000,
+  "asan_ubsan_daily_suite": "passed, leak detection disabled locally",
+  "module_imports": [],
+  "runtime_package_dependencies": [],
+  "installed_files": [
+    "/System/Resources/Clocks/Modified Julian Date Clock.so",
+    "/System/Resources/Documentation/Clock-Modified-Julian.pdf"
   ],
-  "common_modified": false,
-  "limitation": "These checks qualify the source copy on the recorded Linux host. No new historical audit, cross-platform release, installer, package handover, or release artifact is claimed."
+  "benchmark": {
+    "cpu": 2,
+    "alternating_pairs": 9,
+    "warmup": 10000,
+    "calls_per_sample": 200000,
+    "statistic": "median ns per call, min and max recorded",
+    "profiles": {
+      "portable": {
+        "measurements": {
+          "1.0.12": {
+            "module_bytes": 14304,
+            "pdf_bytes": 4822,
+            "total_file_bytes": 19126,
+            "module_sha256": "3e1393fffe2444982d9cb9683c1d9376a225a13cba0209464570dbe1b16b06c4"
+          },
+          "1.0.13": {
+            "module_bytes": 13504,
+            "pdf_bytes": 5399,
+            "total_file_bytes": 18903,
+            "module_sha256": "817cd761e44d14e60c3de12f5018439c5dfaea84052bc0a798b9dd0793477191"
+          }
+        },
+        "timing_ns": [
+          {
+            "case": "format-coarse",
+            "base_ns": 217.36,
+            "new_ns": 70.49,
+            "speedup": 3.08,
+            "base_min": 186.2,
+            "base_max": 259.88,
+            "new_min": 63.12,
+            "new_max": 84.84
+          },
+          {
+            "case": "format-fine",
+            "base_ns": 196.42,
+            "new_ns": 56.56,
+            "speedup": 3.47,
+            "base_min": 176.43,
+            "base_max": 210.79,
+            "new_min": 51.93,
+            "new_max": 65.41
+          },
+          {
+            "case": "timer-coarse",
+            "base_ns": 7.1,
+            "new_ns": 5.22,
+            "speedup": 1.36,
+            "base_min": 6.59,
+            "base_max": 9.13,
+            "new_min": 5.11,
+            "new_max": 7.37
+          },
+          {
+            "case": "timer-fine",
+            "base_ns": 7.02,
+            "new_ns": 5.95,
+            "speedup": 1.18,
+            "base_min": 6.21,
+            "base_max": 12.35,
+            "new_min": 5.33,
+            "new_max": 7.75
+          }
+        ]
+      },
+      "aggressive": {
+        "measurements": {
+          "1.0.12": {
+            "module_bytes": 14304,
+            "pdf_bytes": 4822,
+            "total_file_bytes": 19126,
+            "module_sha256": "c068fd2fbc578034512c8b9bfbaeefc58fa83218498bc4929072ebb365673eca"
+          },
+          "1.0.13": {
+            "module_bytes": 13504,
+            "pdf_bytes": 5399,
+            "total_file_bytes": 18903,
+            "module_sha256": "84f93419eaee20d76c9c8138dd89d820affd84a847b4af287cc24e87a1797c7e"
+          }
+        },
+        "timing_ns": [
+          {
+            "case": "format-coarse",
+            "base_ns": 205.37,
+            "new_ns": 84.35,
+            "speedup": 2.43,
+            "base_min": 196.42,
+            "base_max": 280.56,
+            "new_min": 77.08,
+            "new_max": 174.06
+          },
+          {
+            "case": "format-fine",
+            "base_ns": 195.95,
+            "new_ns": 49.98,
+            "speedup": 3.92,
+            "base_min": 187.03,
+            "base_max": 241.63,
+            "new_min": 44.97,
+            "new_max": 54.83
+          },
+          {
+            "case": "timer-coarse",
+            "base_ns": 6.46,
+            "new_ns": 6.0,
+            "speedup": 1.08,
+            "base_min": 5.93,
+            "base_max": 10.04,
+            "new_min": 5.12,
+            "new_max": 7.91
+          },
+          {
+            "case": "timer-fine",
+            "base_ns": 6.74,
+            "new_ns": 6.37,
+            "speedup": 1.06,
+            "base_min": 5.87,
+            "base_max": 8.05,
+            "new_min": 5.6,
+            "new_max": 8.52
+          }
+        ]
+      }
+    }
+  },
+  "limitations": [
+    "Linux x86-64 module and package tests only",
+    "No live desktop test",
+    "Fixed POSIX days"
+  ]
 }
