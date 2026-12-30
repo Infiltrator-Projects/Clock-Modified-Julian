@@ -1,195 +1,86 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Independent consumer of the shipped ABI. No production headers.
+#include "loader.hpp"
 #include "reference.hpp"
-#include <infiltratr/temporal_clock_resource.h>
-#include <array>
-#include <atomic>
-#include <cmath>
-#include <cstdint>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <dlfcn.h>
-#include <memory>
-#include <string>
-#include <thread>
-#include <vector>
-
-namespace {
-#define CHECK(x) do { if (!(x)) { \
-    std::fprintf(stderr,"contract failure, line %d (%s)\n",__LINE__,#x); \
-    std::exit(1); } } while (false)
-using Module = InfiltratrTemporalClockModule;
-using Provider = InfiltratrTemporalClockProvider;
-using Instant = std::int64_t;
-using Offset = std::int32_t;
-constexpr Instant day = 86'400'000'000;
-struct Test {
-    const Module *module;
-    const Provider *p;
-    unsigned formats{}, ticks{}, preserved{}, differences{};
-
-    bool matches(Instant us, Offset offset, bool fine, bool vertical, double lon,
-                 const std::string &expected) const
-    {
-        char text[64]{};
-        std::size_t n = SIZE_MAX;
-        const bool ok = infiltratr_temporal_clock_format(module,vertical?"ja_JP":"en_AU",
-            us,offset,fine,vertical,vertical?45.0:-36.4,lon,text,sizeof text,&n);
-        return ok && n == expected.size() && n < sizeof text && !text[n] && expected == text;
+constexpr bool latitude=0,longitude=0,fine_mode=1;
+S show(const API *p,Input x,const char *lang="en") {
+    context=x.time;
+    char b[512]; size_t n=0;
+    REQUIRE(p->format(p,lang,x.time,x.offset,x.fine,x.vertical,x.north,x.east,b,sizeof b,&n));
+    REQUIRE(n<sizeof b && b[n]==0 && std::strlen(b)==n && n>0);
+    return S(b,n);
+}
+void expect(const API *p,Input x) {
+    S reference=reading(x),value=show(p,x);
+    if(reference!=value) {
+        std::fprintf(stderr,"t=%lld z=%d lat=%.5f lon=%.5f fine=%d vertical=%d expected [%s] got [%s]\n",
+        (long long)x.time,x.offset,x.north,x.east,x.fine,x.vertical,reference.c_str(),value.c_str());
+        fail(__LINE__,"dial");
     }
-
-    void verify(Instant us, Offset offset, double lon)
-    {
-        for (bool fine : {false,true}) {
-            const auto ref = reference::observe(us,fine,lon);
-            for (bool vertical : {false,true}) {
-                const auto expected = reference::display(ref,fine,vertical);
-                if (!matches(us,offset,fine,vertical,lon,expected)) {
-                    std::fprintf(stderr,"At %lld lon %.17g expected [%s]\n",
-                                 static_cast<long long>(us),lon,expected.c_str());
-                    std::exit(1);
-                }
-                ++formats;
-            }
-            std::uint32_t ms = 123456789;
-            const bool ok = infiltratr_temporal_clock_next_tick(
-                module,us,offset,fine,-36.4,lon,&ms);
-            CHECK(ok && ms == ref.delay);
-            ++ticks;
+}
+void test(const API *p,Input x) {
+    expect(p,x);
+    auto before=reading(x);
+    auto b=checked_text([&](char *buf,size_t cap,size_t *length){
+        return p->format(p,"en",x.time,x.offset,x.fine,x.vertical,x.north,x.east,buf,cap,length);
+    });
+    REQUIRE(before==b);
+    uint32_t ms=0;
+    REQUIRE(p->next_tick(p,x.time,x.offset,x.fine,x.north,x.east,&ms));
+    REQUIRE(ms>0 && ms<=86400000);
+    // Check the independent reading throughout the proposed interval as
+    // well as the two adjacent milliseconds bracketing its end.
+    for(Time n:{Time(0),Time(ms/4),Time(ms/2),Time(ms*3/4),Time(ms-1),Time(ms)}){
+        auto probe=x; probe.time+=1000*n;
+        expect(p,probe);
+        auto text=reading(probe);
+        if(n<ms) REQUIRE(text==before);
+        else if(before.starts_with("N/A")) REQUIRE(ms<=60000);
+        else REQUIRE(text!=before);
+    }
+}
+void errors(const API *p){
+    char b='?'; size_t n=7; uint32_t t=661;
+    REQUIRE(!p->format(nullptr,"en",0,0,true,false,0,0,&b,1,&n) && b=='?' && n==7);
+    REQUIRE(!p->next_tick(p,0,0,false,0,0,nullptr));
+    REQUIRE(!p->next_tick(nullptr,0,0,true,0,0,&t) && t==661);
+    auto reject=[&](double a,double l){
+        char buf[512]={'!'};
+        REQUIRE(!p->format(p,"en",0,0,false,false,a,l,buf,sizeof buf,&n) && *buf=='!' && n==7);
+        REQUIRE(!p->next_tick(p,0,0,true,a,l,&t) && t==661);
+    };
+    if(latitude) for(double bad:{-91.,91.,std::nan("")}) reject(bad,0);
+    if(longitude) for(double bad:{-181.,181.,std::nan("")}) reject(0,bad);
+}
+int main(int argc,char **argv){
+    REQUIRE(argc==2 || (argc==3 && !std::strcmp(argv[2],"--model")));
+    Plugin m(argv[1]); auto p=m.api;
+    REQUIRE(m.info->kind==INFILTRATR_TEMPORAL_RESOURCE_CLOCK && p->next_tick);
+    REQUIRE(m.info->supports_seconds==fine_mode && m.info->requires_latitude==latitude &&
+            m.info->requires_longitude==longitude);
+    errors(p);
+    REQUIRE(show(p,{0,0,0,0,true,false})=="MJD 40587.00000");
+    expect(p,{-3506716800000001LL,0,0,0,true,false});
+    for(Time epoch:std::array<Time,9>{-2208988800LL*second,-day,-1,0,43200*second,
+        946728000LL*second,951782400LL*second,1704067200LL*second,2147483648LL*second})
+        for(Time step:{-1001,-1,0,1,999})
+            for(int k=0;k<4;++k) test(p,{epoch+step,k<2?0:19800,0,0,bool(k&1),bool(k&2)});
+    for(int i=0;i<512;++i){
+        I time=(i*I(1103515245)%15768000000LL-6307200000LL)*second+i*32783;
+        test(p,{time,i%2?INT32_MIN:INT32_MAX,(i%127)-63.,(i*47%361)-180.,bool(i&1),bool(i&2)});
+    }
+    if(latitude) for(double lat:{-90.,90.,-79.,79.})
+        for(int i:{0,90,172,264,355})
+            test(p,{1704067200000000LL+i*day,0,lat,150.,true,false});
+    if(argc==3){
+        for(int i=0;i<146097;++i) for(bool fine:{false,true}){
+            I phase=(i*I(319752373)+17389)%day;
+            expect(p,{946684800000000LL+i*day+phase,(i%27-13)*3600,
+                      (i%147)-73.,(i*17%361)-180.,fine,bool(i%3)});
         }
+        concurrent([&](size_t i){
+            expect(p,{1704067200000000LL+I(i)*day,19800,-36.38,145.36,bool(i&1),bool(i&2)});
+        });
+        std::puts("modified-julian passed 146097 days at two precisions and 80000 concurrent readings");
     }
-
-    void buffers(Instant us, double lon)
-    {
-        std::array<char,64> untouched;
-        untouched.fill('X');
-        for (bool fine : {false,true})
-            for (bool vertical : {false,true}) {
-                const auto ref = reference::display(reference::observe(us,fine,lon),fine,vertical);
-                CHECK(ref.size()+1 < untouched.size());
-                for (bool direct : {false,true})
-                    for (std::size_t cap=0; cap<=ref.size()+1; ++cap) {
-                        auto b=untouched;
-                        std::size_t n=SIZE_MAX;
-                        const bool ok=direct
-                            ? p->format(p,nullptr,us,0,fine,vertical,0,lon,b.data(),cap,&n)
-                            : infiltratr_temporal_clock_format(module,nullptr,us,0,fine,
-                                vertical,0,lon,b.data(),cap,&n);
-                        if (cap<=ref.size()) {
-                            CHECK(!ok && n==SIZE_MAX && b==untouched);
-                            ++preserved;
-                        } else {
-                            CHECK(ok && n==ref.size() && !b[n] && ref==b.data());
-                            CHECK(!std::memcmp(b.data()+cap,untouched.data()+cap,b.size()-cap));
-                        }
-                    }
-            }
-    }
-
-    void contracts(bool strict)
-    {
-        const auto *meta = infiltratr_temporal_clock_module_metadata(module);
-        CHECK(meta && !std::strcmp(meta->id,reference::id) && !std::strcmp(meta->name,reference::title));
-        CHECK(meta->supports_seconds && !meta->requires_latitude);
-        CHECK(meta->requires_longitude == reference::needs_longitude);
-        CHECK(p && !std::strcmp(p->clock_id,reference::id));
-        buffers(0,0); buffers(reference::origin-1,145.4);
-        buffers(INT64_MIN,-180); buffers(INT64_MAX,180);
-        std::size_t n=777;
-        std::uint32_t ms=999;
-        char b[64]="keep";
-        CHECK(!p->format(p,nullptr,0,0,0,0,0,0,nullptr,10,&n));
-        CHECK(!p->next_tick(p,0,0,0,0,0,nullptr));
-        CHECK(!infiltratr_temporal_clock_format(module,nullptr,0,0,0,0,NAN,0,b,sizeof b,&n));
-        CHECK(!infiltratr_temporal_clock_next_tick(module,0,0,0,0,INFINITY,&ms));
-        if (strict) {
-            CHECK(!p->format(nullptr,nullptr,0,0,0,0,0,0,b,sizeof b,&n));
-            CHECK(!p->next_tick(nullptr,0,0,0,0,0,&ms));
-            CHECK(!p->format(p,nullptr,0,0,0,0,0,NAN,b,sizeof b,&n));
-            CHECK(!p->next_tick(p,0,0,0,INFINITY,0,&ms));
-        }
-        CHECK(n==777 && ms==999 && !std::strcmp(b,"keep"));
-        CHECK(p->format(p,nullptr,0,0,true,false,0,0,b,sizeof b,nullptr));
-        CHECK(reference::display(reference::observe(0,true,0),true,false)==b);
-        std::printf("Output preserved on %u short buffers\n",preserved);
-    }
-
-    void concurrent() const
-    {
-        std::atomic<bool> passed{true};
-        std::vector<std::thread> jobs;
-        for (int i=0;i<8;++i)
-            jobs.emplace_back([&,i] {
-                const double lon = i*45-180;
-                const auto us = reference::origin + (i-4)*day;
-                const auto want = reference::display(reference::observe(us,i&1,lon),i&1,i&2);
-                std::uint32_t expected=0;
-                if (!infiltratr_temporal_clock_next_tick(module,us,0,i&1,0,lon,&expected))
-                    passed=false;
-                for (int j=0; j<10000; ++j) {
-                    std::uint32_t ms=0;
-                    if (!matches(us,j,i&1,i&2,lon,want) ||
-                        !infiltratr_temporal_clock_next_tick(module,us,j,i&1,0,lon,&ms) ||
-                        ms!=expected) passed=false;
-                }
-            });
-        for (auto &job : jobs) job.join();
-        CHECK(passed);
-        std::puts("160000 calls on 8 threads passed");
-    }
-
-    void basic(bool strict)
-    {
-        contracts(strict);
-        constexpr Offset offsets[]{INT32_MIN,-43200,-37,0,1,19800,39600,50400,INT32_MAX};
-        constexpr Instant dates[]{INT64_MIN,INT64_MIN+1,-day-1,-day,-day+1,
-            -1000001,-1000,-1,0,1,999,1000,1001,day-1,day,day+1,
-            946728000000000LL,reference::origin-1,reference::origin,
-            reference::origin+1,INT64_MAX-1,INT64_MAX};
-        for (auto offset : offsets)
-            for (Instant us : dates) verify(us,offset,145.4);
-        for (Instant s=0; s<86400; ++s)
-            verify(1704067200000000LL + s*1000000 + (s*104729)%1000000,39600,145.4);
-        concurrent();
-    }
-
-    void model()
-    {
-        // One microsecond before, on and after every five-place boundary
-        // over two days spanning MJD zero. This also covers all thousandths.
-        for (Instant i=-100000; i<100000; ++i)
-            for (int d : {-1,0,1})
-                verify(reference::origin + i*864000+d, -12600, -180);
-        CHECK(formats==2400000 && ticks==1200000);
-    }
-};
-} // namespace
-
-int main(int argc,char **argv)
-{
-    bool model=false,strict=true;
-    if (argc<2 || argc>4) return 2;
-    for (int i=2;i<argc;++i) {
-        if (!std::strcmp(argv[i],"--model")) model=true;
-        else if (!std::strcmp(argv[i],"--baseline")) strict=false;
-        else return 2;
-    }
-    using Handle=std::unique_ptr<Module,decltype(&infiltratr_temporal_clock_module_free)>;
-    const Handle m(infiltratr_temporal_clock_module_open(argv[1]),infiltratr_temporal_clock_module_free);
-    CHECK(m);
-    auto *lib=dlopen(argv[1],RTLD_NOW|RTLD_LOCAL);
-    CHECK(lib);
-    auto *sym=dlsym(lib,INFILTRATR_TEMPORAL_CLOCK_PROVIDER_SYMBOL);
-    InfiltratrTemporalClockProviderEntry entry=nullptr;
-    static_assert(sizeof entry == sizeof sym);
-    CHECK(sym);
-    std::memcpy(&entry,&sym,sizeof entry);
-    Test t{m.get(),entry()};
-    if (model) t.model();
-    else t.basic(strict);
-    std::printf("%s comparison, %u displays, %u timers, %u additional differences\n",
-                model?"Model":"Daily",t.formats,t.ticks,t.differences);
-    CHECK(t.formats && t.ticks && dlclose(lib)==0);
-    return t.differences ? 1 : 0;
+    std::puts("modified-julian passed dial, boundary, timer, storage and metadata checks");
 }

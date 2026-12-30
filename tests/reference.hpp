@@ -1,38 +1,32 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include <cstdint>
-#include <cstdio>
+#include <cmath>
+#include <chrono>
+#include <numbers>
+#include <bitset>
 #include <string>
-
-namespace reference {
-inline constexpr char id[] = "modified-julian";
-inline constexpr char title[] = "Modified Julian Date Clock";
-inline constexpr bool needs_longitude = false;
-inline constexpr std::int64_t origin = -3506716800000000LL;
-
-// The test host can afford a wide integer. Move the epoch before any
-// division, multiply by the decimal scale, then floor the entire ratio.
-struct Reading { std::int64_t scaled; unsigned delay; };
-inline Reading observe(std::int64_t us, bool fine, double)
-{
-    constexpr auto day = INT64_C(86400000000);
-    const auto units = fine ? 100000 : 1000;
-    const __int128_t value = (static_cast<__int128_t>(us) - origin) * units;
-    auto q = value / day;
-    if (value % day < 0) --q;
-    const auto left = (q+1)*day - value;
-    const auto ms = (left + units*1000 - 1)/(units*1000);
-    return {static_cast<std::int64_t>(q),static_cast<unsigned>(ms)};
+#include <cstdint>
+using S=std::string;
+using Time=std::int64_t;
+struct Input { Time time; int offset; double north,east; bool fine,vertical; };
+constexpr Time day=86400000000LL, second=1000000;
+Time mod(Time t,Time unit) {return (t%unit+unit)%unit;}
+Time floor_div(Time t,Time unit) {return t/unit-(t%unit<0);}
+S pad(Time n,int width=2){
+    auto t=std::to_string(n);
+    while(int(t.size())<width) t.insert(t.begin(),'0');
+    return t;
+}
+S hms(Time s,Input x) {
+    const char sep=x.vertical?'\n':':';
+    return pad(s/3600)+sep+pad(s/60%60)+(x.fine?sep+pad(s%60):"");
 }
 
-inline std::string display(Reading value, bool fine, bool vertical)
-{
-    const auto v = value.scaled;
-    const auto mag = static_cast<unsigned long long>(v < 0 ? -v : v);
-    const auto units = fine ? 100000U : 1000U;
-    char text[48];
-    std::snprintf(text,sizeof text,"MJD%c%s%llu.%0*llu",vertical?'\n':' ',
-        v < 0 ? "-" : "",mag/units,fine?5:3,mag%units);
-    return text;
+S reading(Input x) {
+    [[maybe_unused]] const S gap=x.vertical?"\n":" ",dot=x.vertical?"\n":" · ",sep=x.vertical?"\n":":";
+    [[maybe_unused]] const Time local=mod(x.time%day+second*x.offset,day);
+    Time scale=x.fine?100000:1000;
+    Time n=40587*scale+floor_div(x.time,day/scale);
+    Time a=std::abs(n);
+    return "MJD"+gap+(n<0?"-":"")+std::to_string(a/scale)+"."+pad(a%scale,x.fine?5:3);
 }
-} // namespace reference

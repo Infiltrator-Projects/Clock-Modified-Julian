@@ -1,3 +1,5 @@
+> Historical record from an earlier revision. Its test paths, dependencies and results belong to that revision. See the [current reference and test scope](reference/COVERAGE.md).
+
 # Review of Modified Julian Date Clock 1.0.12
 
 The [original README](https://github.com/Infiltrator-Projects/Clock-Modified-Julian/blob/c33a22f588e220beb3272388bce2afe777aad309/README.md), [C source](https://github.com/Infiltrator-Projects/Clock-Modified-Julian/blob/c33a22f588e220beb3272388bce2afe777aad309/src/provider.c), [prior audit](https://github.com/Infiltrator-Projects/Clock-Modified-Julian/blob/c33a22f588e220beb3272388bce2afe777aad309/FORENSIC-AUDIT.json) and published portable package establish the baseline. The release keeps the interface, the installed file names and the original regression data.

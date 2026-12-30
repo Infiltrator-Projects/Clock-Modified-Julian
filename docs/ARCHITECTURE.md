@@ -1,16 +1,17 @@
-# Provider architecture
+# Modified Julian Date Clock · architecture
 
-A compatible application discovers `modified-julian` through the existing Common v1 interface. It supplies the instant, display settings and context on each call. Missing providers are unavailable. The application must load the requested ID and honour failures.
+[Complete reference](reference/README.md) · [Rebuild and test](reference/REBUILD.md) · [Coverage register](reference/COVERAGE.md)
 
-| File | Responsibility |
-| --- | --- |
-| [provider.cpp](../src/provider.cpp) | C linkage, immutable metadata, callback table and argument checks |
-| [clock.hpp](../src/clock.hpp) | Exact signed decimal scales and delay to the next boundary |
-| [format.hpp](../src/format.hpp) | Bounded formatting in both layouts |
-| [exports.map](../exports.map) | Two public functions under `CLOCK_RESOURCE_1` |
+## Provider interface
 
-The module exposes `infiltratr_temporal_resource_metadata_v1` and `infiltratr_temporal_clock_provider_v1`. It stores no mutable state. Rendering and scheduling use the same [model](MODEL.md) and perform no heap allocation. Recalculate after a change to precision or the system clock.
+The module is `Modified Julian Date Clock.so`. Its stable identifier is `modified-julian`. The precise C declarations are included in [the interface snapshot](../interface/infiltratr/temporal_clock_resource.h) and the [resource metadata header](../interface/infiltratr/temporal_resource.h), taken from Common commit `d86d4861c71677421f9e2ce2eb9899d02f3164ed`. Common supplies declarations. The published temporal provider ABI is version 1. Common’s filesystem version number is independent of this contract.
 
-The formatter verifies capacity including the terminating zero before writing. The optional length counts bytes preceding that zero. Invalid pointers required by the interface, non-finite coordinates and short buffers fail without changing caller output. Neither coordinate is required by the model. Finite placeholders are accepted.
+Export exactly `infiltratr_temporal_resource_metadata_v1` and `infiltratr_temporal_clock_provider_v1` with C linkage. Both functions take no arguments and return pointers to immutable, process-lifetime tables. Use the native structure sizes including padding and ABI number 1. The metadata kind is 2. Set ID, exact display name `Modified Julian Date Clock` and the flags below. Use the same ID in the callback table. Apply the CLOCK_RESOURCE_1 symbol version.
 
-The static Common archive is built from the pinned submodule. Only the provider's two C functions are visible outside the module. The native test executable uses the public loader and also checks the callback table directly. Its reference calculation lives entirely under `tests/`.
+The metadata flags in order are supports_seconds=true, requires_latitude=false and requires_longitude=false. A fine setting can mean an extra subdivision rather than an SI second. Pass finite coordinate placeholders even for unused fields. For required coordinates enforce −90…90 degrees latitude and −180…180 degrees longitude, inclusive. Refuse missing required coordinates. A valid location with no crossing follows the unavailable rule. An invalid input reports failure.
+
+The clock table stores size, version, clock ID, format and next_tick. Format takes self, locale, U, Z, fine, vertical, latitude, longitude, destination, capacity and optional length. Next_tick takes self, U, Z, fine, latitude, longitude and the output address of an unsigned 32-bit millisecond delay. Layout does not affect the timer. Keep computations re-entrant.
+
+### Buffer and failure contract
+
+A successful text return writes UTF-8, one NUL terminator and, if requested, the byte count excluding that terminator. Compute the entire length before writing. For a label requiring n bytes, n bytes of storage must fail and n+1 must succeed. Leave all outputs, lengths and guard bytes untouched on failure. Use caller-owned storage and avoid exceptions across the C boundary. Reject missing mandatory output pointers and guard arithmetic before committing results.

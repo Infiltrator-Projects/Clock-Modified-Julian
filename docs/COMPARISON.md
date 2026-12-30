@@ -1,3 +1,5 @@
+> These timings describe a prior release. For the current workload see the [benchmark procedure](reference/REBUILD.md).
+
 # Modified Julian Date Clock from C to C++20
 
 Both versions passed the independent display and timing comparisons. The principal gains are in formatting and removal of the libc import. The native timer measurements overlap. See the [forensic review](FORENSIC-AUDIT.md).
