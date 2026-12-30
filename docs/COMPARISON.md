@@ -1,4 +1,4 @@
-> These timings describe a prior release. For the current workload see the [benchmark procedure](reference/REBUILD.md).
+> These timings describe a prior release. For the current workload see the [benchmark procedure](GUIDE.pdf).
 
 # Modified Julian Date Clock from C to C++20
 

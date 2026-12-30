@@ -1,6 +1,6 @@
 # Modified Julian Date Clock · architecture
 
-[Complete reference](reference/README.md) · [Rebuild and test](reference/REBUILD.md) · [Coverage register](reference/COVERAGE.md)
+[Reference manual, reconstruction and verification (PDF)](GUIDE.pdf)
 
 ## Provider interface
 
