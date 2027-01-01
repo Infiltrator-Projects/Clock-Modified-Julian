@@ -31,8 +31,8 @@
   ],
   "runtime_dependencies": [],
   "installed_files": [
-    "/System/Resources/Clocks/Modified Julian Date Clock.so",
-    "/System/Resources/Documentation/Clock-Modified-Julian.pdf"
+    "/System/Libraries/Clocks/Modified Julian Date.so",
+    "/System/Resources/Manuals/Clocks/Modified Julian Date.pdf"
   ],
   "source_origin": "8d60662114e3052380f6f88ad3cacd9732ae7131"
 }

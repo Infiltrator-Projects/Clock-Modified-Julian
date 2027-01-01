@@ -23,3 +23,7 @@ The portable resource is `build/Modified Julian Date Clock.so`. Use `make deb` i
 ## Model boundary
 
 The mapping assumes nominal POSIX days. An astronomical timestamp also needs a declared time scale such as UT1, TT or TDB. The displayed digits alone cannot recover that information. Five fractional places still represent steps of 0.864 seconds.
+
+## Installed files
+
+The portable and native packages install `/System/Libraries/Clocks/Modified Julian Date.so` and `/System/Resources/Manuals/Clocks/Modified Julian Date.pdf`. The package identifier remains `clock-modified-julian`.
