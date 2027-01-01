@@ -7,7 +7,6 @@
   "model": "Each reading shows the last completed step. Half a day before the origin reads MJD -0.500. The clock never rounds up to a future reading.",
   "limits": "Days are 86,400 seconds long. The clock ignores time zones, location, leap seconds and astronomical time-scale corrections.",
   "sources": [
-    "US Naval Observatory, Astronomical Almanac glossary",
     "Clock-Modified-Julian, docs/MODEL.md"
   ]
 }

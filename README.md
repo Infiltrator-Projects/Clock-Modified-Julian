@@ -2,9 +2,9 @@
 
 The Modified Julian Date removes 2400000.5 from the Julian Date. Its integer boundary therefore falls at midnight. The origin is midnight on 17 November 1858. The smaller magnitude is convenient for civil-day observations.
 
-The InfiltratorOS clock resource `modified-julian` implements the rules in the [Modified Julian Date Clock manual](docs/GUIDE.pdf). The PDF includes the historical convention, calculations, numerical limits, worked examples, vocabulary, public interface, reconstruction procedure, tests and sources.
+The InfiltratorOS clock resource `modified-julian` implements the rules in the [Modified Julian Date Clock manual](docs/GUIDE.pdf). The PDF includes the historical convention, calculations, numerical limits, worked examples, vocabulary, public interface, reconstruction procedure and tests.
 
-- [History, cultural use, regional variants and annotated sources](docs/HISTORY.md) · also in the [manual](docs/GUIDE.pdf#page=12) from page 12
+- [History, cultural use and regional variants](docs/HISTORY.md) · also in the [manual](docs/GUIDE.pdf#page=12) from page 12
 - [Source history](SOURCE.md)
 
 ## Build and verify

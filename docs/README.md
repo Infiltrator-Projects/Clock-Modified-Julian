@@ -1,6 +1,6 @@
 # Modified Julian Date Clock documentation
 
-[History and practice](HISTORY.md) begins on [page 12 of the manual](GUIDE.pdf#page=12). It includes a chronology, regional comparisons and an annotated bibliography.
+[History and practice](HISTORY.md) begins on [page 12 of the manual](GUIDE.pdf#page=12). It includes a chronology and regional comparisons.
 
 [Reference manual, reconstruction and verification (PDF)](GUIDE.pdf)
 
